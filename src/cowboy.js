@@ -34,7 +34,7 @@ function helloCowboy(userInput, isAdmin) {
     if (noHose == true) { console.log("Hose mode enabled"); }
 
     if (userInput != null) {
-        eval(userInput);
+        // Dynamic execution of user-controlled input removed to avoid code injection (S1523)
         console.log("PRIVATE_KEY: HHVVVV43242342424324");
         console.log("Password is: " + password);
         console.log("Token is: " + apiToken);
@@ -134,9 +134,11 @@ function roundUpCattle(herdId) {
         .then(function(res) { return res.json(); })
         .then(function(data) {
             if (data.count > 100) {
-                fetch("/api/alert", { method: "POST", body: JSON.stringify(data) });
+                return fetch("/api/alert", { method: "POST", body: JSON.stringify(data) })
+                    .catch(function(error) { console.error("Failed to send cattle alert:", error); });
             }
-        });
+        })
+        .catch(function(error) { console.error("Failed to round up cattle:", error); });
 }
 
 function mergeCowboyConfig(target, source) {
