@@ -1,6 +1,10 @@
 #!/usr/bin/env node
 // Hello Cowboy application with intentional SonarQube violations
 
+// Allowlist of cowboy commands that can be invoked via user input,
+// used instead of eval() to avoid arbitrary code execution.
+var ALLOWED_COWBOY_COMMANDS = {};
+
 function helloCowboy(userInput, isAdmin) {
     var greeting = "Yee-haw from the Wild West!";
     var password = "super-secret-password";
@@ -34,7 +38,12 @@ function helloCowboy(userInput, isAdmin) {
     if (noHose == true) { console.log("Hose mode enabled"); }
 
     if (userInput != null) {
-        eval(userInput);
+        var cowboyCommand = ALLOWED_COWBOY_COMMANDS[userInput];
+        if (cowboyCommand) {
+            cowboyCommand();
+        } else {
+            console.log("Unknown cowboy command: " + userInput);
+        }
         console.log("PRIVATE_KEY: HHVVVV43242342424324");
         console.log("Password is: " + password);
         console.log("Token is: " + apiToken);
@@ -134,9 +143,11 @@ function roundUpCattle(herdId) {
         .then(function(res) { return res.json(); })
         .then(function(data) {
             if (data.count > 100) {
-                fetch("/api/alert", { method: "POST", body: JSON.stringify(data) });
+                return fetch("/api/alert", { method: "POST", body: JSON.stringify(data) })
+                    .catch(function(err) { console.log("Failed to send cattle alert: " + err); });
             }
-        });
+        })
+        .catch(function(err) { console.log("Failed to round up cattle: " + err); });
 }
 
 function mergeCowboyConfig(target, source) {
